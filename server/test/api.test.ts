@@ -23,7 +23,7 @@ beforeAll(async () => {
     uploadDir,
     maxFileBytes: 200_000,
     maxFiles: 5,
-    openaiApiKey: "",
+    llmApiKey: "",
   }));
   await new Promise<void>((resolve) => {
     server = context.app.listen(0, "127.0.0.1", resolve);

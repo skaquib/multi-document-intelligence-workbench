@@ -68,7 +68,7 @@ export function analysisRouter(db: Database, config: AppConfig): Router {
     let warning: string | null = null;
     let narrative: Narrative | null = null;
 
-    if (config.openaiApiKey) {
+    if (config.llmApiKey) {
       try {
         narrative = await interpretWithLlm(
           config,
@@ -78,7 +78,7 @@ export function analysisRouter(db: Database, config: AppConfig): Router {
           db.getExcerpts(readable.map((doc) => doc.id), config.maxExcerptChars),
         );
         provider = "llm";
-        model = config.openaiModel;
+        model = config.llmModel;
       } catch (error) {
         warning = error instanceof Error ? error.message : "The model could not be reached. Showing the grounded synthesis instead.";
       }

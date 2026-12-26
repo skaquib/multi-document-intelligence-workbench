@@ -1,11 +1,11 @@
-import type { AppConfig } from "../config.js";
+import type { LlmConfig } from "../config.js";
 import type { DocumentSummary, StoredFact } from "../types.js";
 import type { Narrative } from "./interpret.js";
 
 const MAX_FACTS_PER_DOCUMENT = 40;
 
 export async function interpretWithLlm(
-  config: Pick<AppConfig, "openaiApiKey" | "openaiBaseUrl" | "openaiModel">,
+  config: LlmConfig,
   prompt: string,
   documents: DocumentSummary[],
   facts: StoredFact[],
@@ -26,15 +26,15 @@ export async function interpretWithLlm(
     ].join("\n");
   });
 
-  const response = await fetch(`${config.openaiBaseUrl}/chat/completions`, {
+  const response = await fetch(`${config.llmBaseUrl}/chat/completions`, {
     method: "POST",
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(60_000),
     headers: {
-      Authorization: `Bearer ${config.openaiApiKey}`,
+      Authorization: `Bearer ${config.llmApiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: config.openaiModel,
+      model: config.llmModel,
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [
@@ -60,7 +60,7 @@ export async function interpretWithLlm(
   });
 
   if (!response.ok) {
-    throw new Error(`The model request failed (${response.status}).`);
+    throw new Error(describeFailure(response.status, await response.text()));
   }
   const payload = (await response.json()) as {
     choices?: { message?: { content?: string } }[];
@@ -70,8 +70,18 @@ export async function interpretWithLlm(
   return parseNarrative(content, documents.map((doc) => doc.id));
 }
 
+function describeFailure(status: number, body: string): string {
+  // Gemini reports an invalid key as a 400. The body is only inspected, never shown.
+  const badKey = status === 401 || status === 403 || (status === 400 && /api key/i.test(body));
+  const reason = badKey ? "The model provider rejected the API key"
+    : status === 404 ? "The configured model was not found"
+    : status === 429 ? "The model provider's rate limit or quota was reached"
+    : "The model request failed";
+  return `${reason} (${status}). Showing the grounded synthesis instead.`;
+}
+
 function parseNarrative(content: string, allowedIds: string[]): Narrative {
-  const parsed = JSON.parse(content) as { summary?: unknown; perDocument?: unknown };
+  const parsed = JSON.parse(content.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")) as { summary?: unknown; perDocument?: unknown };
   if (typeof parsed.summary !== "string" || !parsed.summary.trim()) {
     throw new Error("The model response did not include a summary.");
   }

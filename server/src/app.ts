@@ -24,8 +24,8 @@ export function createApp(config: AppConfig): AppContext {
   app.get("/api/health", (_req, res) => {
     res.json({
       ok: true,
-      llmConfigured: Boolean(config.openaiApiKey),
-      model: config.openaiApiKey ? config.openaiModel : null,
+      llmConfigured: Boolean(config.llmApiKey),
+      model: config.llmApiKey ? config.llmModel : null,
     });
   });
   app.use("/api/documents", documentRouter(db, config));

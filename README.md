@@ -15,7 +15,7 @@ npm run dev
 
 Open http://localhost:5173. The API listens on http://localhost:4000.
 
-Copy `.env.example` to `.env` in the repository root if you want to change ports, file limits, or add a model key. With `OPENAI_API_KEY` empty, the app still analyses documents. It extracts facts locally and writes a summary that only restates those facts. With a key set, that summary (and the per-document narrative) is requested from an OpenAI-compatible chat endpoint. The comparison table, discrepancies, gaps, and key values still come from the extractor.
+Copy `.env.example` to `.env` in the repository root if you want to change ports, file limits, or add a model key. Set `GEMINI_API_KEY` to use Google Gemini, or `OPENAI_API_KEY` for OpenAI or a compatible endpoint. Gemini wins if both are set. With both empty, the app still analyses documents. It extracts facts locally and writes a summary that only restates those facts. With a key set, that summary (and the per-document narrative) is requested from that provider. The comparison table, discrepancies, gaps, and key values still come from the extractor.
 
 To try it, upload `application-form.txt`, `director-letter.txt`, `financial-summary.csv`, and `licence-certificate.pdf` together. (`licence-certificate.txt` is a text copy of the PDF, so there is no need to upload both.) Expect three conflicts for Northwind: licence number, address, and revenue.
 
@@ -69,7 +69,7 @@ Document boundaries stay in the data model. The model is not given one concatena
 - List the values the instruction asks about (for example dates, obligations, or revenue) in the summary, and rank matching findings first.
 - Mark a document as partly analysed when it exceeds a limit.
 - Persist documents, facts, and past runs.
-- Run without an API key, and use an OpenAI-compatible model for the narrative when a key is present.
+- Run without an API key, and use Gemini or an OpenAI-compatible model for the narrative when a key is present.
 
 ## Known limitations
 

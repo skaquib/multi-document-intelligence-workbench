@@ -1,16 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type AppConfig = {
+export type LlmConfig = {
+  llmApiKey: string;
+  llmBaseUrl: string;
+  llmModel: string;
+};
+
+export type AppConfig = LlmConfig & {
   host: string;
   port: number;
   maxFileBytes: number;
   maxFiles: number;
   databasePath: string;
   uploadDir: string;
-  openaiApiKey: string;
-  openaiBaseUrl: string;
-  openaiModel: string;
   maxStoredChars: number;
   maxAnalysedChars: number;
   maxExcerptChars: number;
@@ -28,6 +31,24 @@ function loadEnvFile(filePath: string): void {
     const value = trimmed.slice(index + 1).trim().replace(/^["']|["']$/g, "");
     if (process.env[key] === undefined) process.env[key] = value;
   }
+}
+
+/** Gemini is used when its key is set, otherwise OpenAI. Both speak the same chat-completions format. */
+export function resolveLlm(env: Record<string, string | undefined>): LlmConfig {
+  const read = (name: string, fallback = ""): string => env[name]?.trim() || fallback;
+  const geminiKey = read("GEMINI_API_KEY");
+  if (geminiKey) {
+    return {
+      llmApiKey: geminiKey,
+      llmBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      llmModel: read("GEMINI_MODEL", "gemini-3.8-flash"),
+    };
+  }
+  return {
+    llmApiKey: read("OPENAI_API_KEY"),
+    llmBaseUrl: read("OPENAI_BASE_URL", "https://api.openai.com/v1").replace(/\/$/, ""),
+    llmModel: read("OPENAI_MODEL", "gpt-4o-mini"),
+  };
 }
 
 function positiveInt(name: string, fallback: number): number {
@@ -53,9 +74,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     maxFiles: positiveInt("MAX_FILES", 8),
     databasePath,
     uploadDir,
-    openaiApiKey: process.env.OPENAI_API_KEY?.trim() ?? "",
-    openaiBaseUrl: (process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, ""),
-    openaiModel: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
+    ...resolveLlm(process.env),
     maxStoredChars: 100_000,
     maxAnalysedChars: 1_000_000,
     maxExcerptChars: 4_000,
