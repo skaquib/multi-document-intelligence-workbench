@@ -86,6 +86,8 @@ describe("cross-document analysis", () => {
       "financial-summary.csv",
     ]);
     expect(revenue?.origin).toBe("extracted");
+    expect(revenue?.sources.map((source) => source.value).sort()).toEqual(["₹21,00,000", "₹24,00,000"]);
+    expect(revenue?.sources.find((source) => source.documentName.endsWith(".csv"))?.evidence).toBe("annual_revenue: 2100000");
     expect(result.summary).toContain("application-form.txt");
     expect(result.summary).toContain("financial-summary.csv");
     expect(result.keyValues.every((item) => item.origin === "extracted")).toBe(true);

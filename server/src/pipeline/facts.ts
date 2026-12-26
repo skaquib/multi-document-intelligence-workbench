@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DocumentFormat } from "../types.js";
 import type { ParsedCsv } from "./csv.js";
+import { formatMoney, parseMoney } from "./money.js";
 
 export type FactDraft = {
   id: string;
@@ -45,7 +46,9 @@ const LABEL_ALIASES: Record<string, string> = {
   email: "email",
 };
 
-const MONEY_FIELDS = new Set(["revenue", "cash position"]);
+export const MONEY_FIELDS: ReadonlySet<string> = new Set([
+  "revenue", "cash position", "profit", "net profit", "total assets", "total liabilities", "loan amount",
+]);
 const MONTHS: Record<string, string> = {
   january: "01",
   february: "02",
@@ -100,8 +103,8 @@ export function normalizeEntity(value: string): string {
 export function valueKeyFor(field: string, value: string): string {
   const compact = value.trim().replace(/\s+/g, " ");
   if (MONEY_FIELDS.has(field)) {
-    const amount = parseMoney(compact);
-    if (amount !== null) return `money:${amount}`;
+    const money = parseMoney(compact);
+    if (money) return `money:${money.currency}:${money.amount}`;
   }
   const asDate = normalizeDate(compact);
   if (asDate && /date|year/.test(field)) return `date:${asDate}`;
@@ -309,7 +312,8 @@ function pushFact(
     evidence: string;
   },
 ): void {
-  const value = input.value.trim();
+  // The evidence keeps the original wording; only the displayed value is normalised.
+  const value = MONEY_FIELDS.has(input.field) ? formatMoney(input.value.trim()) : input.value.trim();
   const key = `${input.entityKey ?? ""}|${input.field}|${value.toLowerCase()}`;
   if (!value || seen.has(key)) return;
   seen.add(key);
@@ -346,13 +350,6 @@ function normalizeDate(value: string): string | null {
   const long = value.match(/\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b/i);
   if (long) return `${long[3]}-${MONTHS[long[2].toLowerCase()]}-${long[1].padStart(2, "0")}`;
   return null;
-}
-
-function parseMoney(value: string): number | null {
-  const match = value.replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
-  if (!match) return null;
-  const amount = Number(match[0]);
-  return Number.isFinite(amount) ? amount : null;
 }
 
 function kindFor(field: string, value: string): string {

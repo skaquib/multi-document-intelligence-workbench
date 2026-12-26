@@ -1,3 +1,4 @@
+import { MONEY_FIELDS } from "../pipeline/facts.js";
 import type { ComparisonRow, Discrepancy, MissingItem, StoredFact } from "../types.js";
 
 const KEY_FIELDS = [
@@ -152,7 +153,7 @@ export function promptMentions(prompt: string, field: string): boolean {
   const text = prompt.toLowerCase();
   if (text.includes(field)) return true;
   if (field === "licence number" && /licen[cs]e/.test(text)) return true;
-  if ((field === "revenue" || field === "cash position") && /financ|turnover|money|revenue/.test(text)) return true;
+  if (MONEY_FIELDS.has(field) && /financ|turnover|money|revenue|rupee|₹/.test(text)) return true;
   if (field.includes("date") && /\bdates?\b|deadline|obligation/.test(text)) return true;
   if (field === "obligation" && /obligation|dut(?:y|ies)|requirement|commitment/.test(text)) return true;
   if (field === "company name" && /\bnames?\b/.test(text)) return true;

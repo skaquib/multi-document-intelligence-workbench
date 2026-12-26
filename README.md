@@ -48,6 +48,8 @@ Document boundaries stay in the data model. The model is not given one concatena
 
 - English labels and Latin-script company names are enough for this exercise.
 - `Ltd` and `Limited` refer to the same company name. Other spelling differences remain conflicts.
+- Amounts are in Indian rupees unless the document names another currency. They are shown with Indian grouping (₹24,00,000), and lakh and crore are understood. The evidence keeps the original text.
+- Foreign amounts are neither converted nor relabelled. The same number in two currencies is a conflict.
 - CSV rows are separate entities when a company-name column is present.
 - A field is “missing” when two or more documents describe the same entity and only some of them contain that field, or when a document states that a value was not provided.
 - Five megabytes and eight files per batch are enough for the local demo. Up to 1,000,000 characters are analysed per document. Only the first 100,000 are stored.
