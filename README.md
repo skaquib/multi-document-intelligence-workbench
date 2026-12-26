@@ -78,7 +78,7 @@ Document boundaries stay in the data model. The model is not given one concatena
 - Without a model, the instruction is matched by keyword. It selects and orders findings but is not understood as free language.
 - A document keeps at most 500 facts, and a CSV at most 200 rows.
 - Provenance is the document and an evidence snippet, not a page or line number.
-- The model path is tested against a stubbed response, not a live provider.
+- Automated tests stub the model. Gemini (`gemini-3.8-flash`) was also checked by hand with the sample documents; the OpenAI path has not been run live.
 - The optional model only writes the narrative. If the call fails, the grounded summary is shown and the failure is named.
 - Entity matching is a normalised company name, not a legal-entity register.
 - The local SQLite file is single-user. There is no login.
