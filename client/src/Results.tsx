@@ -5,7 +5,7 @@ type Tab = "summary" | "comparison" | "discrepancies" | "missing" | "values" | "
 
 export function Results({ result }: { result: AnalysisResult | null }) {
   const [tab, setTab] = useState<Tab>("summary");
-  const [copied, setCopied] = useState(false);
+  const [copyLabel, setCopyLabel] = useState("Copy output");
   const text = useMemo(() => (result ? toPlainText(result) : ""), [result]);
 
   if (!result) {
@@ -33,15 +33,12 @@ export function Results({ result }: { result: AnalysisResult | null }) {
           type="button"
           onClick={() => {
             navigator.clipboard.writeText(text).then(
-              () => {
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1600);
-              },
-              () => window.alert("The browser blocked clipboard access."),
-            );
+              () => setCopyLabel("Copied"),
+              () => setCopyLabel("Copy blocked by browser"),
+            ).finally(() => window.setTimeout(() => setCopyLabel("Copy output"), 1600));
           }}
         >
-          {copied ? "Copied" : "Copy output"}
+          {copyLabel}
         </button>
       </div>
       {result.interpretationWarning ? <p className="notice">{result.interpretationWarning}</p> : null}

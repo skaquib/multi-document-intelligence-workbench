@@ -172,7 +172,8 @@ function collectFromChunk(documentId: string, text: string, facts: FactDraft[], 
 
   const prose = text
     .split(/\r?\n/)
-    .filter((line) => !KV_RE.test(line.trim()) && !/^--- page \d+ ---$/.test(line.trim()))
+    // Labels, page markers, and capitalised headings become blank lines so they never join a sentence.
+    .map((line) => (KV_RE.test(line.trim()) || /^--- page \d+ ---$/.test(line.trim()) || /^[A-Z][A-Z &/-]+$/.test(line.trim()) ? "" : line))
     .join("\n");
 
   for (const match of prose.matchAll(COMPANY_RE)) {

@@ -86,7 +86,10 @@ export function synthesize(
   missing: MissingItem[],
   facts: StoredFact[],
 ): string {
-  const entities = [...new Set(facts.map((fact) => fact.entityLabel))];
+  // Keyed, so "X Ltd" and "X Limited" count as one entity.
+  const labels = new Map<string, string>();
+  for (const fact of facts) if (!labels.has(fact.entityKey)) labels.set(fact.entityKey, fact.entityLabel);
+  const entities = [...labels.values()];
   const lines = [
     `Instruction: ${prompt}`,
     `Reviewed ${documents.length} document${documents.length === 1 ? "" : "s"} separately (${documents.map((doc) => doc.originalName).join("; ")}). Each finding stays tied to its source document.`,

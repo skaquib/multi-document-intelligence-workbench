@@ -81,12 +81,14 @@ export function buildMissing(facts: StoredFact[], prompt: string): MissingItem[]
   let index = 1;
   for (const fact of facts) {
     if (fact.kind !== "stated_gap") continue;
+    const holders = facts.filter((other) =>
+      other.kind !== "stated_gap" && other.entityKey === fact.entityKey && other.field === fact.field);
     items.push({
       id: `m${index}`,
       entity: fact.entityLabel,
       field: fact.field,
       detail: `${fact.documentName} states that this was not provided.`,
-      presentIn: [],
+      presentIn: uniqueSources(holders).map((source) => source.documentName),
       absentFrom: [fact.documentName],
       origin: "stated",
     });

@@ -34,6 +34,8 @@ describe("pdf extraction", () => {
     const extracted = await extractContent("pdf", buffer, 20_000);
     expect(extracted.text).toContain("NL-20418");
     expect(extracted.text).toContain("Northwind Logistics Limited");
+    const facts = extractFacts({ documentId: "pdf", documentName: "licence.pdf", format: "pdf", text: extracted.text });
+    expect(facts.find((fact) => fact.kind === "obligation")?.value).toMatch(/^The licence holder must notify/);
   });
 });
 
@@ -103,9 +105,12 @@ describe("cross-document analysis", () => {
       narrative: null,
     });
     expect(result.discrepancies.some((item) => item.field === "company name")).toBe(false);
-    expect(result.missing.some((item) => item.origin === "stated" && item.field === "licence number")).toBe(true);
+    const stated = result.missing.find((item) => item.origin === "stated" && item.field === "licence number");
+    expect(stated?.absentFrom).toEqual(["director-letter.txt"]);
+    expect([...(stated?.presentIn ?? [])].sort()).toEqual(["application-form.txt", "licence-certificate.txt"]);
     const company = result.comparison.find((row) => row.field === "company name" && row.entity.startsWith("Northwind"));
     expect(company?.status).toBe("equivalent");
+    expect(result.summary).toContain("Distinct entities were kept apart: Northwind Logistics Ltd; Harbour Trading Co.");
   });
 });
 
