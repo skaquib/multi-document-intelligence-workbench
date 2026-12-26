@@ -112,10 +112,14 @@ Production would add authentication, malware scanning, object storage, a private
 ## AI development tools
 
 - Cursor, using Grok: the initial implementation, from the written brief.
-- Claude Code, using Claude Opus 5.6: a review against the brief, then API hardening, obligation extraction, chunking, the added tests, and this README update.
+- Claude Code, using Claude Opus 5.6: a review against the brief, then API hardening, obligation extraction, chunking, rupee handling, Gemini support, the added tests, and this README update.
 
 The first commit imports the initial implementation as one unit. Later commits are the changes made after it.
 
 ### Decisions made personally
 
-_To be completed by the candidate._
+- **A real AI model instead of a mock.** The brief allowed a mocked AI, but I wanted the summary to come from a live model.
+- **Gemini as the model.** I already had a Gemini API key, so I could connect it and test it with real answers straight away.
+- **Indian rupees as the default currency.** I asked for amounts in rupees with Indian formatting (₹24,00,000), because that is the format I expect users to work with.
+- **SQLite as the database.** It needs no setup, so a reviewer can run the project quickly. I would move to PostgreSQL for many users.
+- **Facts first, AI last.** Code extracts and compares the facts, and AI only writes the summary, so it cannot change a value.
