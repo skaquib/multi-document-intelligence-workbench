@@ -61,6 +61,10 @@ export class Database {
     this.db.exec(schema);
   }
 
+  close(): void {
+    this.db.close();
+  }
+
   insertDocument(doc: NewDocument, facts: NewFact[]): void {
     const insertDoc = this.db.prepare(`
       INSERT INTO documents (

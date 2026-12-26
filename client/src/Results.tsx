@@ -32,10 +32,13 @@ export function Results({ result }: { result: AnalysisResult | null }) {
         <button
           type="button"
           onClick={() => {
-            void navigator.clipboard.writeText(text).then(() => {
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1600);
-            });
+            navigator.clipboard.writeText(text).then(
+              () => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1600);
+              },
+              () => window.alert("The browser blocked clipboard access."),
+            );
           }}
         >
           {copied ? "Copied" : "Copy output"}

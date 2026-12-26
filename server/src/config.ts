@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 export type AppConfig = {
+  host: string;
   port: number;
   maxFileBytes: number;
   maxFiles: number;
@@ -28,6 +29,14 @@ function loadEnvFile(filePath: string): void {
   }
 }
 
+function positiveInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer.`);
+  return value;
+}
+
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const cwd = process.cwd();
   loadEnvFile(path.resolve(cwd, ".env"));
@@ -37,9 +46,10 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const uploadDir = path.resolve(cwd, process.env.UPLOAD_DIR ?? "./data/uploads");
 
   return {
-    port: Number(process.env.PORT ?? 4000),
-    maxFileBytes: Number(process.env.MAX_FILE_BYTES ?? 5 * 1024 * 1024),
-    maxFiles: Number(process.env.MAX_FILES ?? 8),
+    host: process.env.HOST ?? "127.0.0.1",
+    port: positiveInt("PORT", 4000),
+    maxFileBytes: positiveInt("MAX_FILE_BYTES", 5 * 1024 * 1024),
+    maxFiles: positiveInt("MAX_FILES", 8),
     databasePath,
     uploadDir,
     openaiApiKey: process.env.OPENAI_API_KEY?.trim() ?? "",

@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { randomUUID } from "node:crypto";
 import type { AppConfig } from "../config.js";
 import type { Database } from "../db.js";
@@ -21,7 +21,11 @@ export function analysisRouter(db: Database, config: AppConfig): Router {
     res.json(result);
   });
 
-  router.post("/", async (req, res) => {
+  router.post("/", (req, res, next) => {
+    createAnalysis(req, res).catch(next);
+  });
+
+  async function createAnalysis(req: Request, res: Response): Promise<void> {
     const body = (req.body ?? {}) as { prompt?: unknown; documentIds?: unknown };
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     const rawIds = Array.isArray(body.documentIds) ? body.documentIds : [];
@@ -87,7 +91,7 @@ export function analysisRouter(db: Database, config: AppConfig): Router {
     });
     db.saveAnalysis(id, prompt, readable.map((doc) => doc.id), provider, JSON.stringify(result), createdAt);
     res.status(201).json(result);
-  });
+  }
 
   return router;
 }

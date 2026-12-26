@@ -2,6 +2,7 @@ import { Router } from "express";
 import multer from "multer";
 import type { AppConfig } from "../config.js";
 import type { Database } from "../db.js";
+import type { DocumentSummary, UploadResponse } from "../types.js";
 import { ingestFile, removeUpload } from "../pipeline/ingest.js";
 
 export function documentRouter(db: Database, config: AppConfig): Router {
@@ -15,7 +16,7 @@ export function documentRouter(db: Database, config: AppConfig): Router {
     res.json({ documents: db.listDocuments() });
   });
 
-  router.post("/", (req, res) => {
+  router.post("/", (req, res, next) => {
     upload.array("files", config.maxFiles)(req, res, async (error) => {
       if (error) {
         const message = error instanceof multer.MulterError
@@ -35,24 +36,33 @@ export function documentRouter(db: Database, config: AppConfig): Router {
         return;
       }
 
-      const documents = [];
-      const rejected = [];
-      for (const file of files) {
-        const outcome = await ingestFile(config, {
-          originalName: file.originalname,
-          mimeType: file.mimetype,
-          size: file.size,
-          buffer: file.buffer,
-        });
-        if (!outcome.ok) {
-          rejected.push({ filename: outcome.filename, error: outcome.error });
-          continue;
+      try {
+        const documents: DocumentSummary[] = [];
+        const rejected: UploadResponse["rejected"] = [];
+        for (const file of files) {
+          const outcome = await ingestFile(config, {
+            originalName: file.originalname,
+            mimeType: file.mimetype,
+            size: file.size,
+            buffer: file.buffer,
+          });
+          if (!outcome.ok) {
+            rejected.push({ filename: outcome.filename, error: outcome.error });
+            continue;
+          }
+          try {
+            db.insertDocument(outcome.document, outcome.facts);
+          } catch (failure) {
+            // Do not leave bytes on disk that no database row points to.
+            removeUpload(config.uploadDir, outcome.document.storedName);
+            throw failure;
+          }
+          documents.push(...db.getDocuments([outcome.document.id]));
         }
-        db.insertDocument(outcome.document, outcome.facts);
-        const stored = db.getDocuments([outcome.document.id])[0];
-        if (stored) documents.push(stored);
+        res.status(201).json({ documents, rejected } satisfies UploadResponse);
+      } catch (failure) {
+        next(failure);
       }
-      res.status(201).json({ documents, rejected });
     });
   });
 

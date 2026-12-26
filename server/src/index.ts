@@ -4,6 +4,6 @@ import { loadConfig } from "./config.js";
 const config = loadConfig();
 const { app } = createApp(config);
 
-app.listen(config.port, () => {
-  console.log(`Workbench API listening on http://localhost:${config.port}`);
+app.listen(config.port, config.host, () => {
+  console.log(`Workbench API listening on http://${config.host}:${config.port}`);
 });

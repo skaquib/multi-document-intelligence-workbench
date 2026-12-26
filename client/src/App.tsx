@@ -79,9 +79,13 @@ export function App() {
 
   async function onDelete(id: string) {
     setError(null);
-    await deleteDocument(id);
-    setDocuments((current) => current.filter((doc) => doc.id !== id));
-    setSelected((current) => current.filter((item) => item !== id));
+    try {
+      await deleteDocument(id);
+      setDocuments((current) => current.filter((doc) => doc.id !== id));
+      setSelected((current) => current.filter((item) => item !== id));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not remove that document.");
+    }
   }
 
   return (
