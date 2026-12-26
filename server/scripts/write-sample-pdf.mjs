@@ -9,6 +9,7 @@ const lines = [
   "Issue date: 2019-06-01",
   "Expiry date: 2026-11-30",
   "Licensing authority: Metro Trade Authority",
+  "The licence holder must notify the Metro Trade Authority of any change of address within 14 days.",
 ];
 
 const commands = ["BT", "/F1 12 Tf", "72 740 Td"];

@@ -64,7 +64,10 @@ const MONTHS: Record<string, string> = {
 const COMPANY_RE = /\b([A-Z][A-Za-z&'-]+(?:\s+[A-Z][A-Za-z&'-]+){0,4}\s+(?:Ltd|Limited|PLC|Co|Company))\b/g;
 const ADDRESS_RE = /\b(\d{1,4}\s+[A-Z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]+){0,4}\s+(?:Road|Street|Avenue|Lane|Quay|Drive))(?:,\s*([A-Z][a-z]+))?/g;
 const KV_RE = /^([A-Za-z][A-Za-z0-9 /&().'’-]{1,48}):\s*(.+)$/;
-const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const EMAIL_RE = /\b[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,190}\.[A-Z]{2,24}\b/gi;
+const OBLIGATION_RE = /\b(?:must|shall|(?:is|are) (?:required|obliged) to|undertakes? to|agrees? to)\b/i;
+const CHUNK_CHARS = 20_000;
+const MAX_FACTS = 500;
 const ISO_DATE_RE = /\b(20\d{2})-(\d{2})-(\d{2})\b/g;
 const LONG_DATE_RE = /\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b/gi;
 const GAP_RE = /do not have the (licen[cs]e number)/i;
@@ -110,6 +113,44 @@ export function valueKeyFor(field: string, value: string): string {
 function factsFromProse(documentId: string, documentName: string, text: string): FactDraft[] {
   const facts: FactDraft[] = [];
   const seen = new Set<string>();
+
+  for (const chunk of chunkText(text, CHUNK_CHARS)) {
+    collectFromChunk(documentId, chunk, facts, seen);
+    if (facts.length > MAX_FACTS) break;
+  }
+  if (facts.length > MAX_FACTS) {
+    facts.length = MAX_FACTS;
+    pushFact(facts, seen, {
+      documentId,
+      kind: "note",
+      field: "fact limit",
+      value: `Only the first ${MAX_FACTS} facts were kept`,
+      evidence: "The document contains more extractable values than the limit",
+    });
+  }
+  return assignEntity(facts, documentId, documentName);
+}
+
+/** Splits at paragraph, then line, then sentence breaks so a chunk rarely cuts a statement in half. */
+export function chunkText(text: string, size: number): string[] {
+  const chunks: string[] = [];
+  let start = 0;
+  while (start < text.length) {
+    let end = Math.min(start + size, text.length);
+    if (end < text.length) {
+      const window = text.slice(start, end);
+      const found = ["\n\n", "\n", ". ", " "]
+        .map((separator) => ({ separator, at: window.lastIndexOf(separator) }))
+        .find(({ at }) => at > size / 2);
+      if (found) end = start + found.at + found.separator.length;
+    }
+    chunks.push(text.slice(start, end));
+    start = end;
+  }
+  return chunks;
+}
+
+function collectFromChunk(documentId: string, text: string, facts: FactDraft[], seen: Set<string>): void {
   const consumed = new Set<string>();
 
   for (const line of text.split(/\r?\n/)) {
@@ -131,7 +172,7 @@ function factsFromProse(documentId: string, documentName: string, text: string):
 
   const prose = text
     .split(/\r?\n/)
-    .filter((line) => !KV_RE.test(line.trim()))
+    .filter((line) => !KV_RE.test(line.trim()) && !/^--- page \d+ ---$/.test(line.trim()))
     .join("\n");
 
   for (const match of prose.matchAll(COMPANY_RE)) {
@@ -194,7 +235,16 @@ function factsFromProse(documentId: string, documentName: string, text: string):
     });
   }
 
-  return assignEntity(facts, documentId, documentName);
+  for (const sentence of prose.split(/(?<=[.!?;])\s+|\n\s*\n/)) {
+    if (!OBLIGATION_RE.test(sentence)) continue;
+    pushFact(facts, seen, {
+      documentId,
+      kind: "obligation",
+      field: "obligation",
+      value: clip(sentence),
+      evidence: sentence,
+    });
+  }
 }
 
 function factsFromCsv(documentId: string, documentName: string, csv: ParsedCsv): FactDraft[] {

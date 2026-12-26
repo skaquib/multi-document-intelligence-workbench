@@ -11,7 +11,8 @@ const KEY_FIELDS = [
   "expiry date",
 ];
 
-const SKIP_FIELDS = new Set(["date", "row limit"]);
+// Listed as key values, but two different obligations or loose dates are not a conflict.
+const SKIP_FIELDS = new Set(["date", "obligation", "row limit", "fact limit"]);
 
 type EntitySource = {
   documentId: string;
@@ -145,12 +146,13 @@ function extraFields(facts: StoredFact[], prompt: string): string[] {
   return fields.filter((field) => promptMentions(prompt, field));
 }
 
-function promptMentions(prompt: string, field: string): boolean {
+export function promptMentions(prompt: string, field: string): boolean {
   const text = prompt.toLowerCase();
   if (text.includes(field)) return true;
   if (field === "licence number" && /licen[cs]e/.test(text)) return true;
-  if (field === "revenue" && /financ|turnover|money|revenue/.test(text)) return true;
-  if (field.includes("date") && /date|obligation/.test(text)) return true;
+  if ((field === "revenue" || field === "cash position") && /financ|turnover|money|revenue/.test(text)) return true;
+  if (field.includes("date") && /\bdates?\b|deadline|obligation/.test(text)) return true;
+  if (field === "obligation" && /obligation|dut(?:y|ies)|requirement|commitment/.test(text)) return true;
   if (field === "company name" && /\bnames?\b/.test(text)) return true;
   if (field === "address" && /address/.test(text)) return true;
   return false;

@@ -138,6 +138,14 @@ export class Database {
     });
   }
 
+  getExcerpts(ids: string[], maxChars: number): Map<string, string> {
+    const statement = this.db.prepare("SELECT substr(text_content, 1, ?) AS excerpt FROM documents WHERE id = ?");
+    return new Map(ids.map((id) => {
+      const row = statement.get(maxChars, id) as { excerpt: string | null } | undefined;
+      return [id, row?.excerpt ?? ""];
+    }));
+  }
+
   getFacts(ids: string[]): StoredFact[] {
     if (ids.length === 0) return [];
     const placeholders = ids.map(() => "?").join(", ");

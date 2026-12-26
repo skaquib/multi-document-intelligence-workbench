@@ -13,22 +13,22 @@ const PAGE_BREAK = "\n\n";
 export async function extractContent(
   format: DocumentFormat,
   buffer: Buffer,
-  maxStoredChars: number,
+  maxChars: number,
 ): Promise<Extraction> {
-  if (format === "pdf") return extractPdf(buffer, maxStoredChars);
+  if (format === "pdf") return extractPdf(buffer, maxChars);
   const text = buffer.toString("utf8").replace(/^\uFEFF/, "");
   if (format === "csv") {
     const csv = parseCsv(text);
     if (csv.headers.length === 0) {
       throw new Error("The CSV file has no header row.");
     }
-    return cap(text, maxStoredChars, csv);
+    return cap(text, maxChars, csv);
   }
   if (!text.trim()) throw new Error("The text file has no readable content.");
-  return cap(text, maxStoredChars);
+  return cap(text, maxChars);
 }
 
-async function extractPdf(buffer: Buffer, maxStoredChars: number): Promise<Extraction> {
+async function extractPdf(buffer: Buffer, maxChars: number): Promise<Extraction> {
   try {
     const { extractText, getDocumentProxy } = await import("unpdf");
     const pdf = await getDocumentProxy(new Uint8Array(buffer));
@@ -41,18 +41,18 @@ async function extractPdf(buffer: Buffer, maxStoredChars: number): Promise<Extra
     if (!text.replace(/--- page \d+ ---/g, "").trim()) {
       throw new Error("No text could be extracted. Scanned or image-only PDFs need OCR, which is not enabled.");
     }
-    return cap(text, maxStoredChars);
+    return cap(text, maxChars);
   } catch (error) {
     if (error instanceof Error && /No text could be extracted|OCR/.test(error.message)) throw error;
     throw new Error("This PDF could not be read. It may be corrupt, encrypted, or image-only.");
   }
 }
 
-function cap(text: string, maxStoredChars: number, csv?: ParsedCsv): Extraction {
+function cap(text: string, maxChars: number, csv?: ParsedCsv): Extraction {
   const charCount = text.length;
-  const truncated = charCount > maxStoredChars;
+  const truncated = charCount > maxChars;
   return {
-    text: truncated ? text.slice(0, maxStoredChars) : text,
+    text: truncated ? text.slice(0, maxChars) : text,
     csv,
     truncated,
     charCount,

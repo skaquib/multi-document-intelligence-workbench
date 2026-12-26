@@ -56,7 +56,7 @@ export function Results({ result }: { result: AnalysisResult | null }) {
       {tab === "summary" ? (
         <article className="summary">
           <span className="tag interp">Interpretation</span>
-          {result.summary.split("\n").map((line) => <p key={line}>{line}</p>)}
+          {result.summary.split("\n").map((line, index) => <p key={`${index}-${line}`}>{line}</p>)}
         </article>
       ) : null}
 

@@ -20,7 +20,7 @@ export async function ingestFile(config: AppConfig, file: IncomingFile): Promise
   let storedName = "";
   try {
     storedName = writeUpload(config.uploadDir, id, validation.filename, file.buffer);
-    const extracted = await extractContent(validation.format, file.buffer, config.maxStoredChars);
+    const extracted = await extractContent(validation.format, file.buffer, config.maxAnalysedChars);
     const drafts = extractFacts({
       documentId: id,
       documentName: validation.filename,
@@ -39,8 +39,9 @@ export async function ingestFile(config: AppConfig, file: IncomingFile): Promise
         sizeBytes: file.size,
         status: "ready",
         error: null,
-        textContent: extracted.text,
-        truncated: extracted.truncated,
+        // Facts come from everything analysed; only the stored copy is shortened.
+        textContent: extracted.text.slice(0, config.maxStoredChars),
+        truncated: extracted.truncated || drafts.some((draft) => draft.kind === "note"),
         charCount: extracted.charCount,
         createdAt,
       },

@@ -6,7 +6,7 @@ import type {
   PerDocument,
   StoredFact,
 } from "../types.js";
-import { buildComparison, buildMissing, orderFindings } from "./compare.js";
+import { buildComparison, buildMissing, orderFindings, promptMentions } from "./compare.js";
 
 export type Narrative = {
   summary: string;
@@ -94,6 +94,14 @@ export function synthesize(
   if (entities.length > 1) {
     lines.push(`Distinct entities were kept apart: ${entities.join("; ")}. A value is only a conflict when the same entity and field disagree.`);
   }
+  const requested = facts.filter((fact) => fact.kind !== "stated_gap" && promptMentions(prompt, fact.field));
+  if (requested.length > 0) {
+    lines.push(`Values the instruction asks about (${requested.length}):`);
+    for (const fact of requested.slice(0, 20)) {
+      lines.push(`- ${fact.entityLabel} / ${fact.field}: ${fact.value} [${fact.documentName}]`);
+    }
+    if (requested.length > 20) lines.push(`- ${requested.length - 20} more are in the extracted values list.`);
+  }
   if (discrepancies.length === 0) {
     lines.push("No conflicting values were found where the same entity and field appear in more than one document.");
   } else {
@@ -123,6 +131,6 @@ function documentDigest(doc: DocumentSummary, facts: StoredFact[]): string {
   ];
   if (entities.length) parts.push(`Entities: ${entities.join("; ")}.`);
   if (fields.length) parts.push(`Fields: ${fields.join(", ")}.`);
-  if (doc.truncated) parts.push(`Stored text was capped at ${doc.charCount.toLocaleString()} characters of source; later content was not extracted.`);
+  if (doc.truncated) parts.push(`This document (${doc.charCount.toLocaleString("en")} characters) exceeded an extraction limit, so later content was not analysed.`);
   return parts.join(" ");
 }

@@ -12,6 +12,7 @@ export type AppConfig = {
   openaiBaseUrl: string;
   openaiModel: string;
   maxStoredChars: number;
+  maxAnalysedChars: number;
   maxExcerptChars: number;
 };
 
@@ -56,6 +57,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     openaiBaseUrl: (process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, ""),
     openaiModel: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
     maxStoredChars: 100_000,
+    maxAnalysedChars: 1_000_000,
     maxExcerptChars: 4_000,
     ...overrides,
   };

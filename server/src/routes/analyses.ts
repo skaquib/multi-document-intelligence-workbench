@@ -70,7 +70,13 @@ export function analysisRouter(db: Database, config: AppConfig): Router {
 
     if (config.openaiApiKey) {
       try {
-        narrative = await interpretWithLlm(config, prompt, readable, facts);
+        narrative = await interpretWithLlm(
+          config,
+          prompt,
+          readable,
+          facts,
+          db.getExcerpts(readable.map((doc) => doc.id), config.maxExcerptChars),
+        );
         provider = "llm";
         model = config.openaiModel;
       } catch (error) {

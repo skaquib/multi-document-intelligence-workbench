@@ -149,7 +149,7 @@ export function App() {
                     <strong>{doc.originalName}</strong>
                     <small>
                       {doc.format.toUpperCase()} · {formatBytes(doc.sizeBytes)} · {doc.status === "ready" ? `${doc.factCount} extracted facts` : "unreadable"}
-                      {doc.truncated ? " · text capped" : ""}
+                      {doc.truncated ? " · partly analysed" : ""}
                     </small>
                     {doc.error ? <em>{doc.error}</em> : null}
                   </span>

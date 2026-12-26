@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buildAnalysis } from "../src/analysis/interpret.js";
 import { parseCsv } from "../src/pipeline/csv.js";
 import { extractContent } from "../src/pipeline/extract.js";
-import { extractFacts } from "../src/pipeline/facts.js";
+import { chunkText, extractFacts } from "../src/pipeline/facts.js";
 import { validateFile } from "../src/pipeline/validate.js";
 import type { DocumentSummary, StoredFact } from "../src/types.js";
 
@@ -106,6 +106,47 @@ describe("cross-document analysis", () => {
     expect(result.missing.some((item) => item.origin === "stated" && item.field === "licence number")).toBe(true);
     const company = result.comparison.find((row) => row.field === "company name" && row.entity.startsWith("Northwind"));
     expect(company?.status).toBe("equivalent");
+  });
+});
+
+describe("obligations and instruction focus", () => {
+  const facts = factsFrom("lic", "licence.txt", "text", readFileSync(path.join(samples, "licence-certificate.txt"), "utf8"));
+  const summaryFor = (prompt: string): string => buildAnalysis({
+    id: "a", createdAt: "2026-01-01T00:00:00.000Z", prompt, documents: [ready("lic", "licence.txt")], facts,
+    provider: "deterministic", model: null, warning: null, narrative: null,
+  }).summary;
+
+  it("extracts obligations with their source and surfaces them only when asked", () => {
+    const obligations = facts.filter((fact) => fact.kind === "obligation");
+    expect(obligations).toHaveLength(1);
+    expect(obligations[0].value).toMatch(/^The licence holder must notify .* within 14 days\.$/);
+    expect(summaryFor("Extract obligations")).toContain(`${obligations[0].value} [licence.txt]`);
+    expect(summaryFor("Check the address")).not.toContain("must notify");
+  });
+});
+
+describe("large documents", () => {
+  it("splits text without losing or duplicating anything", () => {
+    const text = "One sentence here. Another line\nand more.\n\n".repeat(500);
+    const chunks = chunkText(text, 1000);
+    expect(chunks.length).toBeGreaterThan(10);
+    expect(chunks.every((chunk) => chunk.length <= 1000)).toBe(true);
+    expect(chunks.join("")).toBe(text);
+  });
+
+  it("finds facts far beyond the stored-text cap and keeps the entity", () => {
+    const filler = "Nothing of note is recorded on this line.\n".repeat(6000);
+    const facts = factsFrom("big", "big.txt", "text", `Company: Example Ltd\n${filler}Licence number: ZZ-99\n`);
+    const licence = facts.find((fact) => fact.field === "licence number");
+    expect(licence?.value).toBe("ZZ-99");
+    expect(licence?.entityLabel).toBe("Example Ltd");
+  });
+
+  it("caps the number of facts and says so", () => {
+    const text = Array.from({ length: 700 }, (_, index) => `Item ${index}: value ${index}`).join("\n");
+    const facts = factsFrom("many", "many.txt", "text", text);
+    expect(facts).toHaveLength(501);
+    expect(facts.at(-1)?.kind).toBe("note");
   });
 });
 
